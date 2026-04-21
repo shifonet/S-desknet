@@ -80,6 +80,7 @@ import EngineerPortal from "./components/EngineerPortal";
 import ClientPortal from "./components/ClientPortal";
 import AdminPortal from "./components/AdminPortal";
 import ContactPage from "./components/ContactPage";
+import NotFound from "./components/NotFound";
 import { v4 as uuidv4 } from 'uuid';
 import { 
   auth, 
@@ -4111,13 +4112,7 @@ const AppContent = () => {
       case 'cookies':
         return <LegalPage type="cookies" setCurrentPage={setCurrentPage} />;
       default:
-        return (
-          <HomeHero 
-            onSignUpClick={() => setIsSignUpOpen(true)} 
-            onWatchDemoClick={() => setIsDemoOpen(true)}
-            onAIAssistantClick={() => setIsAIAssistantOpen(true)}
-          />
-        );
+        return <NotFound onHomeClick={() => setCurrentPage('home')} />;
     }
   };
 
