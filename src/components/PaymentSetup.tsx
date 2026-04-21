@@ -29,7 +29,7 @@ const PaymentSetup: React.FC<PaymentSetupProps> = ({ user, onComplete }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-
+    
     try {
       await updateDoc(doc(db, "users", user.uid || user.id), {
         paymentDetails: formData

@@ -24,6 +24,7 @@ import {
   Menu,
   X,
   ChevronRight,
+  ChevronLeft,
   Search,
   Bell,
   User,
@@ -87,7 +88,7 @@ import { FileUpload } from './FileUpload';
 import ReactMarkdown from 'react-markdown';
 import QuotationPortal from './QuotationPortal';
 import { PremiumButton } from './PremiumButton';
-import { useLanguage } from '../context/LanguageContext';
+import { useLanguage, LanguageContext } from '../context/LanguageContext';
 import { translations } from '../translations';
 import { useNotifications } from '../context/NotificationContext';
 import { generateJobHistoryPDF, generateClientListPDF, generateEngineerListPDF, generateEngineerProfilePDF, generateStaffListPDF, generateTicketReportPDF, generateOpportunityReportPDF, generateJobsReportPDF, ClientListItem, EngineerListItem, StaffListItem, TicketReportItem, OpportunityReportItem, JobPostingReportItem } from '../lib/pdfGenerator';
@@ -128,6 +129,7 @@ import {
 import TicketDetailView from './TicketDetailView';
 import OpportunityDetailView from './OpportunityDetailView';
 import BillingInvoices from './BillingInvoices';
+import TaskReminder from './TaskReminder';
 
 interface ApplicantsModalProps {
   isOpen: boolean;
@@ -312,9 +314,72 @@ interface AdminPortalProps {
   onLogout: () => void;
 }
 
+const JobImageSlider: React.FC<{ imageUrl?: string, attachments?: any[], title: string }> = ({ imageUrl, attachments, title }) => {
+  const images = useMemo(() => {
+    const res: string[] = [];
+    if (imageUrl) res.push(imageUrl);
+    if (attachments) {
+      attachments.forEach(att => {
+        if (att.type?.startsWith('image/') || att.name?.match(/\.(jpg|jpeg|png|webp|gif)$/i)) {
+          if (att.data !== imageUrl) res.push(att.data);
+        }
+      });
+    }
+    return res;
+  }, [imageUrl, attachments]);
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  if (images.length === 0) return null;
+
+  return (
+    <div className="w-full bg-slate-50 border-b border-slate-100 relative group/slider aspect-video overflow-hidden">
+      <AnimatePresence mode="wait">
+        <motion.img 
+          key={currentIndex}
+          src={images[currentIndex]} 
+          initial={{ opacity: 0, x: 50 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -50 }}
+          transition={{ duration: 0.3 }}
+          className="w-full h-full object-contain block mx-auto" 
+          alt={title} 
+        />
+      </AnimatePresence>
+
+      {images.length > 1 && (
+        <>
+          <button 
+            onClick={(e) => { e.stopPropagation(); setCurrentIndex(prev => (prev === 0 ? images.length - 1 : prev - 1)); }}
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/80 rounded-full text-slate-800 shadow-sm opacity-0 group-hover/slider:opacity-100 transition-opacity hover:bg-white"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button 
+            onClick={(e) => { e.stopPropagation(); setCurrentIndex(prev => (prev === images.length - 1 ? 0 : prev + 1)); }}
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/80 rounded-full text-slate-800 shadow-sm opacity-0 group-hover/slider:opacity-100 transition-opacity hover:bg-white"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+          
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 z-10">
+            {images.map((_, i) => (
+              <div 
+                key={i} 
+                className={`w-1 h-1 rounded-full transition-all ${i === currentIndex ? 'bg-brand-teal w-3' : 'bg-white/60'}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
 const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
-  const { language } = useLanguage();
-  const t = translations.en;
+  const { setLanguage } = useLanguage();
+  const t = translations['en'];
+  const language = 'en';
   const pt = (t as any).portal;
   const { addNotification } = useNotifications();
   const [activeTab, setActiveTab] = useState(() => localStorage.getItem('desklink_admin_activeTab') || 'dashboard');
@@ -1672,7 +1737,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
         const COLORS = ['#0D9488', '#3B82F6', '#F59E0B', '#EF4444'];
         
         return (
-          <div className="space-y-6 animate-in fade-in duration-700">
+          <div className="space-y-5 animate-in fade-in duration-700">
             {/* Header Section */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
@@ -1680,17 +1745,6 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                 <p className="text-slate-900 font-medium">{pt.adminDashboard.subtitle}</p>
               </div>
               <div className="flex items-center gap-3">
-                <div className="flex -space-x-2">
-                  {users.slice(0, 4).map((u, i) => (
-                    <div key={i} className="w-8 h-8 rounded-full border-2 border-white bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-950 overflow-hidden">
-                      {u.photoURL ? <img src={u.photoURL} alt="" className="w-full h-full object-cover" /> : (u.displayName?.charAt(0) || 'U')}
-                    </div>
-                  ))}
-                  <div className="w-8 h-8 rounded-full border-2 border-white bg-brand-teal flex items-center justify-center text-[10px] font-bold text-white">
-                    +{users.length > 4 ? users.length - 4 : 0}
-                  </div>
-                </div>
-                <div className="h-8 w-px bg-slate-200 mx-1" />
                 <button className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 hover:bg-slate-50 transition-all flex items-center gap-2 shadow-sm">
                   <Calendar className="w-3.5 h-3.5" />
                   {pt.adminDashboard.last30Days}
@@ -1738,66 +1792,137 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
               ))}
             </div>
 
-            {/* Main Content Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              {/* Revenue Chart */}
-              <div className="lg:col-span-2 bg-white rounded-[2.5rem] border border-slate-200 shadow-sm p-8">
-                <div className="flex items-center justify-between mb-8">
-                  <div>
-                    <h3 className="text-xl font-black text-slate-900">{pt.adminDashboard.revenueOverview}</h3>
-                    <p className="text-sm text-slate-900">{pt.adminDashboard.revenueSubtitle}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 bg-brand-teal rounded-full" />
-                      <span className="text-[10px] font-bold text-slate-950 uppercase">{pt.adminDashboard.totalRevenue}</span>
+            {/* Unified Bento Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+              {/* Main Content Column */}
+              <div className="lg:col-span-2 space-y-5">
+                {/* Revenue Chart */}
+                <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <h3 className="text-xl font-black text-slate-900">{pt.adminDashboard.revenueOverview}</h3>
+                      <p className="text-sm text-slate-900">{pt.adminDashboard.revenueSubtitle}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <div className="w-2 h-2 bg-brand-teal rounded-full" />
+                        <span className="text-[10px] font-bold text-slate-950 uppercase">{pt.adminDashboard.totalRevenue}</span>
+                      </div>
                     </div>
                   </div>
+                  <div className="h-[280px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={revenueData}>
+                        <defs>
+                          <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#0D9488" stopOpacity={0.1}/>
+                            <stop offset="95%" stopColor="#0D9488" stopOpacity={0}/>
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                        <XAxis 
+                          dataKey="name" 
+                          axisLine={false} 
+                          tickLine={false} 
+                          tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
+                          dy={10}
+                        />
+                        <YAxis 
+                          axisLine={false} 
+                          tickLine={false} 
+                          tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
+                          tickFormatter={(value) => `$${value/1000}k`}
+                        />
+                        <Tooltip 
+                          contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px', fontWeight: '700' }}
+                          cursor={{ stroke: '#0D9488', strokeWidth: 2, strokeDasharray: '5 5' }}
+                        />
+                        <Area 
+                          type="monotone" 
+                          dataKey="value" 
+                          stroke="#0D9488" 
+                          strokeWidth={3}
+                          fillOpacity={1} 
+                          fill="url(#colorValue)" 
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
-                <div className="h-[300px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={revenueData}>
-                      <defs>
-                        <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#0D9488" stopOpacity={0.1}/>
-                          <stop offset="95%" stopColor="#0D9488" stopOpacity={0}/>
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis 
-                        dataKey="name" 
-                        axisLine={false} 
-                        tickLine={false} 
-                        tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
-                        dy={10}
-                      />
-                      <YAxis 
-                        axisLine={false} 
-                        tickLine={false} 
-                        tick={{ fontSize: 10, fontWeight: 700, fill: '#94a3b8' }}
-                        tickFormatter={(value) => `$${value/1000}k`}
-                      />
-                      <Tooltip 
-                        contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px', fontWeight: '700' }}
-                        cursor={{ stroke: '#0D9488', strokeWidth: 2, strokeDasharray: '5 5' }}
-                      />
-                      <Area 
-                        type="monotone" 
-                        dataKey="value" 
-                        stroke="#0D9488" 
-                        strokeWidth={3}
-                        fillOpacity={1} 
-                        fill="url(#colorValue)" 
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
+
+                {/* Recent Tickets Table */}
+                <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                    <div>
+                      <h3 className="text-xl font-black text-slate-900">{pt.adminDashboard.recentTickets}</h3>
+                      <p className="text-sm text-slate-900">{pt.adminDashboard.recentTicketsSubtitle}</p>
+                    </div>
+                    <button onClick={() => setActiveTab('tickets')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20">
+                      {pt.adminDashboard.viewAll}
+                    </button>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {tickets.slice(0, 5).map((ticket, i) => (
+                      <div key={i} className="p-5 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => { setSelectedTicket(ticket); setShowTicketModal(true); }}>
+                        <div className="flex items-center gap-4 min-w-0">
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0 border-2 ${
+                            ticket.priority === 'High' ? 'bg-rose-50 border-rose-100 text-rose-500' : 
+                            ticket.priority === 'Medium' ? 'bg-orange-50 border-orange-100 text-orange-500' : 'bg-blue-50 border-blue-100 text-blue-500'
+                          }`}>
+                            {ticket.priority.charAt(0)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 group-hover:text-brand-teal transition-colors truncate">{ticket.subject || ticket.title}</p>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className="text-[10px] font-black text-slate-950 uppercase tracking-widest">#{ticket.id.slice(0, 6).toUpperCase()}</span>
+                              <span className="w-1 h-1 bg-slate-300 rounded-full" />
+                              <span className="text-[10px] font-bold text-slate-900">{ticket.clientName}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4 shrink-0">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-[0.1em] border ${
+                            ticket.status === 'Pending' ? 'bg-orange-50 border-orange-100 text-orange-600' :
+                            ticket.status === 'Waiting for client approval' ? 'bg-purple-50 border-purple-100 text-purple-600' :
+                            ticket.status === 'In Progress' ? 'bg-blue-50 border-blue-100 text-blue-600' :
+                            ticket.status === 'On Site' ? 'bg-amber-50 border-amber-100 text-amber-600' :
+                            ticket.status === 'Completed' ? 'bg-slate-50 border-slate-200 text-slate-400' :
+                            'bg-emerald-50 border-emerald-100 text-emerald-600'
+                          }`}>
+                            {ticket.status === 'Pending' ? pt.ticketStatuses.pending :
+                             ticket.status === 'Waiting for client approval' ? pt.ticketStatuses.waitingApproval :
+                             ticket.status === 'In Progress' ? pt.ticketStatuses.inProgress :
+                             ticket.status === 'On Site' ? pt.ticketStatuses.onSite :
+                             ticket.status === 'Completed' ? pt.ticketStatuses.completed :
+                             ticket.status === 'Approved' ? pt.ticketStatuses.approved :
+                             ticket.status === 'Rejected' ? pt.ticketStatuses.rejected :
+                             ticket.status}
+                          </span>
+                          <div className="w-7 h-7 rounded-full bg-slate-50 flex items-center justify-center text-slate-300 group-hover:bg-slate-900 group-hover:text-white transition-all">
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    {tickets.length === 0 && (
+                      <div className="p-16 text-center">
+                        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                          <Ticket className="w-8 h-8 text-slate-200" />
+                        </div>
+                        <p className="text-slate-700 font-bold">No active tickets found</p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Quick Actions & Distribution */}
-              <div className="space-y-8">
+              {/* Sidebar Column */}
+              <div className="space-y-5">
+                {/* Task Reminders */}
+                <TaskReminder user={user || { uid: 'admin_desklink', role: 'admin' }} t={t} />
+
                 {/* Quick Actions */}
-                <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-xl shadow-slate-900/20 relative overflow-hidden group">
+                <div className="bg-slate-900 rounded-[2rem] p-6 text-white shadow-xl shadow-slate-900/20 relative overflow-hidden group">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 transition-transform group-hover:scale-150 duration-700" />
                   <h3 className="text-xl font-black mb-6 relative z-10">{pt.adminDashboard.quickActions}</h3>
                   <div className="grid grid-cols-2 gap-3 relative z-10">
@@ -1819,9 +1944,9 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                 </div>
 
                 {/* Ticket Distribution */}
-                <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm p-8">
+                <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6">
                   <h3 className="text-xl font-black text-slate-900 mb-6">{pt.adminDashboard.ticketDistribution}</h3>
-                  <div className="h-[200px] w-full">
+                  <div className="h-[180px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
@@ -1853,81 +1978,46 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                     ))}
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Bottom Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              {/* Recent Tickets Table */}
-              <div className="lg:col-span-2 bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden">
-                <div className="p-8 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                  <div>
-                    <h3 className="text-xl font-black text-slate-900">{pt.adminDashboard.recentTickets}</h3>
-                    <p className="text-sm text-slate-900">{pt.adminDashboard.recentTicketsSubtitle}</p>
+                {/* Ticket Distribution */}
+                <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm p-6">
+                  <h3 className="text-xl font-black text-slate-900 mb-6">{pt.adminDashboard.ticketDistribution}</h3>
+                  <div className="h-[180px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={ticketDistribution}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={60}
+                          outerRadius={80}
+                          paddingAngle={5}
+                          dataKey="value"
+                        >
+                          {ticketDistribution.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip 
+                          contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '10px', fontWeight: '700' }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
                   </div>
-                  <button onClick={() => setActiveTab('tickets')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20">
-                    {pt.adminDashboard.viewAll}
-                  </button>
+                  <div className="grid grid-cols-2 gap-4 mt-4">
+                    {ticketDistribution.map((item, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[idx % COLORS.length] }} />
+                        <span className="text-[10px] font-bold text-slate-900 uppercase">{item.name}</span>
+                        <span className="text-[10px] font-black text-slate-900 ml-auto">{item.value}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="divide-y divide-slate-100">
-                  {tickets.slice(0, 5).map((ticket, i) => (
-                    <div key={i} className="p-6 flex items-center justify-between hover:bg-slate-50 transition-colors group cursor-pointer" onClick={() => { setSelectedTicket(ticket); setShowTicketModal(true); }}>
-                      <div className="flex items-center gap-4 min-w-0">
-                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xs shrink-0 border-2 ${
-                          ticket.priority === 'High' ? 'bg-rose-50 border-rose-100 text-rose-500' : 
-                          ticket.priority === 'Medium' ? 'bg-orange-50 border-orange-100 text-orange-500' : 'bg-blue-50 border-blue-100 text-blue-500'
-                        }`}>
-                          {ticket.priority.charAt(0)}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-bold text-slate-900 group-hover:text-brand-teal transition-colors truncate">{ticket.subject || ticket.title}</p>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[10px] font-black text-slate-950 uppercase tracking-widest">#{ticket.id.slice(0, 6).toUpperCase()}</span>
-                            <span className="w-1 h-1 bg-slate-300 rounded-full" />
-                            <span className="text-[10px] font-bold text-slate-900">{ticket.clientName}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4 shrink-0">
-                        <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-[0.1em] border ${
-                          ticket.status === 'Pending' ? 'bg-orange-50 border-orange-100 text-orange-600' :
-                          ticket.status === 'Waiting for client approval' ? 'bg-purple-50 border-purple-100 text-purple-600' :
-                          ticket.status === 'In Progress' ? 'bg-blue-50 border-blue-100 text-blue-600' :
-                          ticket.status === 'On Site' ? 'bg-amber-50 border-amber-100 text-amber-600' :
-                          ticket.status === 'Completed' ? 'bg-slate-50 border-slate-200 text-slate-400' :
-                          'bg-emerald-50 border-emerald-100 text-emerald-600'
-                        }`}>
-                          {ticket.status === 'Pending' ? pt.ticketStatuses.pending :
-                           ticket.status === 'Waiting for client approval' ? pt.ticketStatuses.waitingApproval :
-                           ticket.status === 'In Progress' ? pt.ticketStatuses.inProgress :
-                           ticket.status === 'On Site' ? pt.ticketStatuses.onSite :
-                           ticket.status === 'Completed' ? pt.ticketStatuses.completed :
-                           ticket.status === 'Approved' ? pt.ticketStatuses.approved :
-                           ticket.status === 'Rejected' ? pt.ticketStatuses.rejected :
-                           ticket.status}
-                        </span>
-                        <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-300 group-hover:bg-slate-900 group-hover:text-white transition-all">
-                          <ChevronRight className="w-4 h-4" />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  {tickets.length === 0 && (
-                    <div className="p-20 text-center">
-                      <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Ticket className="w-8 h-8 text-slate-200" />
-                      </div>
-                      <p className="text-slate-700 font-bold">No active tickets found</p>
-                    </div>
-                  )}
-                </div>
-              </div>
 
-              {/* Activity & Status */}
-              <div className="space-y-8">
                 {/* Live Feed */}
-                <div className="bg-white p-8 rounded-[2.5rem] border border-slate-200 shadow-sm h-full">
-                  <div className="flex items-center justify-between mb-8">
+                <div className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm">
+                  <div className="flex items-center justify-between mb-6">
                     <h3 className="text-xl font-black text-slate-900">Live Activity</h3>
                     <div className="flex items-center gap-2 px-3 py-1 bg-emerald-50 rounded-full">
                       <motion.div 
@@ -1938,20 +2028,20 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                       <span className="text-[10px] font-black text-emerald-600 uppercase tracking-widest">Active</span>
                     </div>
                   </div>
-                  <div id="activity-feed-container" className="max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
+                  <div id="activity-feed-container" className="max-h-[350px] overflow-y-auto custom-scrollbar pr-2">
                     <ActivityFeed role="admin" />
                   </div>
                 </div>
 
                 {/* System Health */}
-                <div className="bg-slate-50 border border-slate-200 p-8 rounded-[2.5rem] relative overflow-hidden group">
-                  <div className="flex items-center justify-between mb-6">
+                <div className="bg-slate-50 border border-slate-200 p-6 rounded-[2rem] relative overflow-hidden group">
+                  <div className="flex items-center justify-between mb-5">
                     <h3 className="text-lg font-black text-slate-900">System Health</h3>
                     <CheckCircle2 className="w-5 h-5 text-emerald-500" />
                   </div>
-                  <div className="space-y-6">
+                  <div className="space-y-5">
                     {[
-                      { label: 'API Latency', value: '24ms', status: 'Optimal', progress: 95 },
+                      { label: 'API Latency', value: '24ms', status: t.portal.dashboard.optimal, progress: 95 },
                       { label: 'Database Load', value: '12%', status: 'Low', progress: 12 },
                       { label: 'Storage', value: '1.2TB', status: 'Healthy', progress: 45 },
                     ].map((item, idx) => (
@@ -3433,6 +3523,18 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                         onFilesSelected={(newFiles) => setNewJobAttachments(prev => [...prev, ...newFiles])}
                         onRemoveFile={(idx) => setNewJobAttachments(prev => prev.filter((_, i) => i !== idx))}
                       />
+
+                      {newJobAttachments.some(a => a.type.startsWith('image/')) && (
+                        <div className="space-y-4 pt-4 border-t border-slate-100">
+                          <label className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">Post Preview (Images Carousel)</label>
+                          <div className="max-w-md mx-auto rounded-2xl overflow-hidden border border-slate-200">
+                            <JobImageSlider 
+                              attachments={newJobAttachments} 
+                              title="Preview" 
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -3480,15 +3582,11 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
                 {jobPostings.map((job) => (
                   <div key={job.id} className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden group hover:border-brand-teal/30 transition-all">
                     <div className="flex flex-col">
-                      {job.imageUrl && (
-                        <div className="w-full bg-slate-50 border-b border-slate-100">
-                          <img 
-                            src={job.imageUrl} 
-                            className="w-full h-auto max-h-[800px] object-contain block mx-auto" 
-                            alt={job.title} 
-                          />
-                        </div>
-                      )}
+                      <JobImageSlider 
+                        imageUrl={job.imageUrl} 
+                        attachments={job.attachments} 
+                        title={job.title} 
+                      />
                       
                       {job.attachments && job.attachments.length > 0 && (
                         <div className="px-6 pt-3 flex flex-wrap gap-2">
@@ -3711,8 +3809,15 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
     }
   };
 
+  const adminLanguageContext = {
+    language: 'en' as const,
+    setLanguage: () => {},
+    t: translations['en']
+  };
+
   return (
-    <div className="h-screen overflow-hidden bg-slate-50 text-slate-900 flex">
+    <LanguageContext.Provider value={adminLanguageContext}>
+      <div className="h-screen overflow-hidden bg-slate-50 text-slate-900 flex">
       <AnimatePresence>
         {showSuccessAnimation && (
           <motion.div 
@@ -3872,7 +3977,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
             </button>
             <div className="flex flex-col min-w-0">
               <h2 className="text-lg md:text-xl font-black text-black leading-none mb-1 truncate">
-                {activeTab + (activeTab === 'messages' && unreadMessagesCount > 0 ? ` (${unreadMessagesCount})` : '')}
+                {(pt.adminMenu[activeTab] || activeTab) + (activeTab === 'messages' && unreadMessagesCount > 0 ? ` (${unreadMessagesCount})` : '')}
               </h2>
               <div className="hidden sm:flex items-center gap-2 text-[10px] font-bold text-slate-700 uppercase tracking-widest">
                 <button 
@@ -5473,6 +5578,7 @@ const AdminPortal: React.FC<AdminPortalProps> = ({ user, onLogout }) => {
         )}
       </AnimatePresence>
     </div>
+    </LanguageContext.Provider>
   );
 };
 

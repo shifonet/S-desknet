@@ -617,6 +617,21 @@ export const translations = {
         successDesc: "Your payment information has been updated successfully.",
         error: "Save Failed",
         errorDesc: "Failed to save payment details. Please try again."
+      },
+      reminders: {
+        title: "Task Reminders",
+        add: "Add Task",
+        placeholder: "Enter task description...",
+        noTasks: "No active task reminders",
+        completed: "Completed",
+        priority: "Priority",
+        dueDate: "Due Date",
+        priorities: {
+          high: "High",
+          medium: "Medium",
+          low: "Low"
+        },
+        pending: "Pending"
       }
     },
     clientPortal: {
@@ -1690,6 +1705,21 @@ export const translations = {
         successDesc: "Ваша платежная информация была успешно обновлена.",
         error: "Ошибка сохранения",
         errorDesc: "Не удалось сохранить платежные реквизиты. Пожалуйста, попробуйте еще раз."
+      },
+      reminders: {
+        title: "Напоминания о задачах",
+        add: "Добавить задачу",
+        placeholder: "Введите описание задачи...",
+        noTasks: "Нет активных напоминаний о задачах",
+        completed: "Завершено",
+        priority: "Приоритет",
+        dueDate: "Срок выполнения",
+        priorities: {
+          high: "Высокий",
+          medium: "Средний",
+          low: "Низкий"
+        },
+        pending: "В ожидании"
       }
     },
     clientPortal: {
@@ -2591,6 +2621,21 @@ export const translations = {
         status: "Estado",
         optimal: "Óptimo",
         viewAll: "Ver Todo"
+      },
+      reminders: {
+        title: "Recordatorios de Tareas",
+        add: "Agregar Tarea",
+        placeholder: "Ingrese la descripción de la tarea...",
+        noTasks: "No hay recordatorios de tareas activos",
+        completed: "Completado",
+        priority: "Prioridad",
+        dueDate: "Fecha de Vencimiento",
+        priorities: {
+          high: "Alta",
+          medium: "Media",
+          low: "Baja"
+        },
+        pending: "Pendiente"
       },
       clientPortal: {
         welcome: "Portal del Cliente",
@@ -3676,7 +3721,22 @@ export const translations = {
         success: "Details gespeichert",
         successDesc: "Ihr Konto wurde aktualisiert.",
         error: "Fehler beim Speichern",
-        errorDesc: "Bitte versuchen Sie es erneut."
+        errorDesc: "Fehler beim Speichern der Zahlungsdetails. Bitte versuchen Sie es erneut."
+      },
+      reminders: {
+        title: "Aufgaben-Erinnerungen",
+        add: "Aufgabe hinzufügen",
+        placeholder: "Aufgabenbeschreibung eingeben...",
+        noTasks: "Keine aktiven Aufgaben-Erinnerungen",
+        completed: "Abgeschlossen",
+        priority: "Priorität",
+        dueDate: "Fälligkeitsdatum",
+        priorities: {
+          high: "Hoch",
+          medium: "Mittel",
+          low: "Niedrig"
+        },
+        pending: "Ausstehend"
       }
     },
   },
@@ -4229,6 +4289,21 @@ export const translations = {
         successDesc: "Vos détails ont été mis à jour.",
         error: "Erreur",
         errorDesc: "Veuillez réessayer."
+      },
+      reminders: {
+        title: "Rappels de tâches",
+        add: "Ajouter tâche",
+        placeholder: "Entrez la description de la tâche...",
+        noTasks: "Aucun rappel de tâche actif",
+        completed: "Terminé",
+        priority: "Priorité",
+        dueDate: "Date d'échéance",
+        priorities: {
+          high: "Haute",
+          medium: "Moyenne",
+          low: "Basse"
+        },
+        pending: "En attente"
       }
     },
   }

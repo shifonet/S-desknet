@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   HiEllipsisHorizontal as EllipsisHorizontal,
@@ -13,7 +13,9 @@ import {
   HiUsers as Users,
   HiCurrencyDollar as DollarSign,
   HiDocumentText as FileText,
-  HiArrowDownTray as Download
+  HiArrowDownTray as Download,
+  HiChevronLeft as ChevronLeftIcon,
+  HiChevronRight as ChevronRightIcon
 } from 'react-icons/hi2';
 
 interface JobPostCardProps {
@@ -50,7 +52,35 @@ interface JobPostCardProps {
 }
 
 const JobPostCard: React.FC<JobPostCardProps> = ({ post, onView, onApply, isApplied }) => {
-  const [showRequirements, setShowRequirements] = React.useState(false);
+  const [showRequirements, setShowRequirements] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  // Combine main image and image attachments into a carousel list
+  const allImages = useMemo(() => {
+    const images: string[] = [];
+    if (post.image) images.push(post.image);
+    
+    if (post.attachments) {
+      post.attachments.forEach(att => {
+        if (att.type?.startsWith('image/') || att.name?.match(/\.(jpg|jpeg|png|webp|gif)$/i)) {
+          if (att.data !== post.image) { // Avoid duplicates
+            images.push(att.data);
+          }
+        }
+      });
+    }
+    return images;
+  }, [post.image, post.attachments]);
+
+  const handlePrevImage = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentImageIndex(prev => (prev === 0 ? allImages.length - 1 : prev - 1));
+  };
+
+  const handleNextImage = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentImageIndex(prev => (prev === allImages.length - 1 ? 0 : prev + 1));
+  };
 
   return (
     <motion.div 
@@ -228,15 +258,51 @@ const JobPostCard: React.FC<JobPostCardProps> = ({ post, onView, onApply, isAppl
         )}
       </AnimatePresence>
 
-      {/* Main Image (Infographic style) */}
-      <div className="relative bg-slate-100 cursor-pointer overflow-hidden" onClick={onView}>
-        {post.image ? (
-          <img 
-            src={post.image} 
-            alt="Post content" 
-            className="w-full h-auto max-h-[800px] object-contain block mx-auto"
-            referrerPolicy="no-referrer"
-          />
+      {/* Main Image (Carousel style) */}
+      <div className="relative bg-slate-100 cursor-pointer overflow-hidden group/carousel" onClick={onView}>
+        {allImages.length > 0 ? (
+          <div className="relative aspect-video w-full">
+            <AnimatePresence mode="wait">
+              <motion.img 
+                key={currentImageIndex}
+                src={allImages[currentImageIndex]} 
+                initial={{ opacity: 0, x: 100 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -100 }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                alt={`Post content ${currentImageIndex + 1}`} 
+                className="w-full h-full object-contain block mx-auto"
+                referrerPolicy="no-referrer"
+              />
+            </AnimatePresence>
+
+            {allImages.length > 1 && (
+              <>
+                <button 
+                  onClick={handlePrevImage}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 p-2 bg-white/80 rounded-full text-slate-800 shadow-md opacity-0 group-hover/carousel:opacity-100 transition-all hover:bg-white"
+                >
+                  <ChevronLeftIcon className="w-5 h-5" />
+                </button>
+                <button 
+                  onClick={handleNextImage}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-white/80 rounded-full text-slate-800 shadow-md opacity-0 group-hover/carousel:opacity-100 transition-all hover:bg-white"
+                >
+                  <ChevronRightIcon className="w-5 h-5" />
+                </button>
+                
+                {/* Dots indicator */}
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
+                  {allImages.map((_, i) => (
+                    <div 
+                      key={i} 
+                      className={`w-1.5 h-1.5 rounded-full transition-all ${i === currentImageIndex ? 'bg-brand-teal w-4' : 'bg-white/60'}`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         ) : (
           <div className="w-full bg-linear-to-b from-blue-900 via-blue-800 to-blue-950 p-6 flex flex-col items-center">
             {/* Background pattern */}

@@ -138,6 +138,7 @@ import ActivityFeed from './ActivityFeed';
 import QuotationPortal from './QuotationPortal';
 import SettingsView from './SettingsView';
 import { FileUpload } from './FileUpload';
+import TaskReminder from './TaskReminder';
 import { useLanguage } from '../context/LanguageContext';
 import { useNotifications } from '../context/NotificationContext';
 
@@ -1574,6 +1575,9 @@ const ClientPortal: React.FC<ClientPortalProps> = ({ user, onLogout }) => {
               </div>
 
               <div className="space-y-8">
+                {/* Task Reminders */}
+                <TaskReminder user={user} t={t} />
+
                 <div className="bg-white p-8 rounded-[2.5rem] border border-slate-200 shadow-sm">
                   <div className="flex items-center justify-between mb-8">
                     <h3 className="text-xl font-black text-slate-900">{t.clientPortal.liveActivity}</h3>
@@ -1597,7 +1601,7 @@ const ClientPortal: React.FC<ClientPortalProps> = ({ user, onLogout }) => {
                     </div>
                     <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest text-white/40">
                       <span>Status</span>
-                      <span className="text-brand-teal">Optimal</span>
+                      <span className="text-brand-teal">{t.portal.dashboard.optimal}</span>
                     </div>
                   </div>
                 </div>
